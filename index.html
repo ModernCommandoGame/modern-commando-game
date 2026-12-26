@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modern Commando Online 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#14212a;color:white;font-family:Arial}
+#game{width:100vw;height:100vh;display:block}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;gap:8px}
+.panel{background:#081521d9;padding:10px 13px;border:1px solid #ffffff44;border-radius:10px;font-size:14px;line-height:1.6}
+#status{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#081521d9;padding:7px 12px;border-radius:8px;font-size:13px}
+#help{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#081521d9;padding:9px 13px;border-radius:9px;text-align:center;font-size:13px;max-width:95vw}
+#cover{position:fixed;inset:0;display:grid;place-items:center;background:#07111ddd;padding:18px}
+#card{max-width:520px;background:#172d3d;border:1px solid #ffffff44;border-radius:16px;padding:25px;text-align:center}
+input{padding:11px;border-radius:8px;border:0;width:90%;font-size:16px;margin:8px 0}
+button{padding:12px 20px;border:0;border-radius:9px;background:#ffb52e;font-weight:bold;font-size:16px;cursor:pointer}
+#mobileControls{display:none;position:fixed;inset:0;pointer-events:none;touch-action:none}
+#stickArea{position:absolute;left:5vw;bottom:7vh;width:145px;height:145px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff77;pointer-events:auto;touch-action:none}
+#stickKnob{position:absolute;width:58px;height:58px;left:41px;top:41px;border-radius:50%;background:#ffffff88;border:2px solid white}
+.mbtn{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:#142536bb;color:white;border:2px solid #ffffffaa;font-weight:bold;width:68px;height:68px;padding:0;font-size:13px}
+#fireBtn{right:6vw;bottom:12vh;width:82px;height:82px;background:#b52b23dd}
+#jumpBtn{right:25vw;bottom:8vh}#reloadBtn{right:7vw;bottom:31vh}#sprintBtn{left:23vw;bottom:6vh}
+#lookArea{position:absolute;right:0;top:15%;width:55%;height:70%;pointer-events:auto;touch-action:none}
+#settingsBtn{position:fixed;right:12px;top:105px;z-index:5;padding:8px 12px;font-size:13px}
+#settingsPanel{display:none;position:fixed;z-index:10;right:12px;top:145px;width:min(290px,90vw);background:#071521ee;border:1px solid #ffffff66;border-radius:12px;padding:14px;font-size:14px}
+#settingsPanel label{display:block;margin:10px 0}#settingsPanel input{width:100%;margin:5px 0}
+#editHint{font-size:12px;color:#ffe29b}
+#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:25px;color:#fff;text-shadow:0 1px 5px #000;pointer-events:none}
+#weaponBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;z-index:4}
+#weaponBar button{padding:8px 10px;font-size:12px;background:#132b3bdc;color:white;border:1px solid #ffffff66}
+#weaponBar button.active{background:#d58a1e;color:#111}
+#healthbar{width:120px;height:9px;background:#572323;border-radius:9px;overflow:hidden;margin-top:3px}#healthFill{height:100%;width:100%;background:#48d36b}
+#gameOver{display:none;position:fixed;inset:0;background:#07111dcc;z-index:9;place-items:center;text-align:center}
+
+body.editing .mbtn,body.editing #stickArea{outline:2px dashed #ffce55}
+@media (pointer:coarse){#mobileControls{display:block}#help{display:none}#settingsBtn{top:auto;bottom:12px;right:12px}}
+
+small{color:#c9d5df;line-height:1.5}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="panel">🪖 <span id="name">Commando</span><br>❤️ HP: <span id="hp">100</span><div id="healthbar"><div id="healthFill"></div></div>🔫 <span id="weaponName">Rifle</span>: <span id="ammo">30</span><br>🎯 Kills: <span id="kills">0</span> · 🧰 Medkit: <span id="medkits">2</span></div>
+ <div class="panel" style="text-align:right">🌐 Players: <span id="players">1</span><br>🔵 Safe Zone: <span id="zoneText">48m</span><br>🆔 <span id="room">Room: public</span></div>
+</div>
+<div id="status">सर्वर से कनेक्ट हो रहा है…</div>
+<button id="settingsBtn" type="button">⚙ कंट्रोल</button>
+<div id="settingsPanel">
+ <b>मोबाइल कंट्रोल सेटिंग</b>
+ <label>कैमरा सेंसिटिविटी <input id="sens" type="range" min="0.5" max="3" step="0.1" value="1.4"></label>
+ <label>बटन का साइज <input id="btnSize" type="range" min="48" max="110" step="2" value="68"></label>
+ <p><button id="editControls" type="button">बटन की जगह बदलें</button> <button id="saveControls" type="button">सेव करें</button></p>
+ <div id="editHint">बटन की जगह बदलने के लिए “बटन की जगह बदलें” दबाकर बटन खींचें।</div>
+</div>
+<div id="mobileControls">
+ <div id="stickArea"><div id="stickKnob"></div></div>
+ <div id="lookArea"></div>
+ <button class="mbtn" id="fireBtn">FIRE</button>
+ <button class="mbtn" id="jumpBtn">JUMP</button>
+ <button class="mbtn" id="reloadBtn">RELOAD</button>
+ <button class="mbtn" id="sprintBtn">RUN</button><button class="mbtn" id="healBtn" style="right:27vw;bottom:25vh">HEAL</button>
+</div>
+<div id="crosshair">+</div>
+<div id="weaponBar"><button data-weapon="rifle" class="active">1 RIFLE</button><button data-weapon="smg">2 SMG</button><button data-weapon="sniper">3 SNIPER</button><button id="medkitBtn">🧰 HEAL</button></div>
+<div id="help">WASD: चलें · Mouse: देखें · Click: Fire · R: Reload · 1/2/3: Weapon · H: Heal · Space: Jump</div>
+<div id="gameOver"><div><h1>आप Knock Out हो गए!</h1><p>आप कुछ सेकंड में वापस मैच में आएँगे।</p></div></div>
+<div id="cover"><div id="card">
+ <h1>🪖 MODERN COMMANDO ONLINE</h1>
+ <p>अपने दोस्तों के साथ एक ही ऑनलाइन मैप में खेलें।</p>
+ <input id="playerName" maxlength="16" placeholder="अपना नाम लिखें" value="Commando">
+ <input id="roomName" maxlength="20" placeholder="Room नाम" value="public">
+ <p><button id="join">ONLINE MATCH JOIN करें</button></p>
+ <small>यह शुरुआती Multiplayer Prototype है। इसे इंटरनेट पर खेलने के लिए सर्वर को सार्वजनिक होस्ट करना होगा।</small>
+</div></div>
+<script src="/socket.io/socket.io.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const socket=io();
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bc9ed);scene.fog=new THREE.Fog(0x8bc9ed,45,110);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,160);
+scene.add(new THREE.HemisphereLight(0xdff3ff,0x53613a,2));
+const sun=new THREE.DirectionalLight(0xfff0d1,2);sun.position.set(-25,40,20);sun.castShadow=true;scene.add(sun);
+const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+const ground=new THREE.Mesh(new THREE.CircleGeometry(52,80),material(0x668a45));ground.rotation.x=-Math.PI/2;ground.position.y=-.1;ground.receiveShadow=true;scene.add(ground);
+const sand=new THREE.Mesh(new THREE.RingGeometry(46,52,80),material(0xc8b77e));sand.rotation.x=-Math.PI/2;sand.position.y=-.08;scene.add(sand);
+const sea=new THREE.Mesh(new THREE.CircleGeometry(105,80),material(0x2387b3));sea.rotation.x=-Math.PI/2;sea.position.y=-.5;scene.add(sea);
+const safeZone=new THREE.Mesh(new THREE.RingGeometry(47.5,48,96),new THREE.MeshBasicMaterial({color:0x36baff,side:THREE.DoubleSide,transparent:true,opacity:.9}));safeZone.rotation.x=-Math.PI/2;safeZone.position.y=.12;scene.add(safeZone);
+for(let i=0;i<34;i++){let a=Math.random()*6.28,r=20+Math.random()*27,x=Math.cos(a)*r,z=Math.sin(a)*r;
+ const tree=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,2.4,7),material(0x755034));tr.position.y=1.2;tree.add(tr);
+ const top=new THREE.Mesh(new THREE.SphereGeometry(1.25,8,7),material(0x247745));top.position.y=2.8;tree.add(top);tree.position.set(x,0,z);scene.add(tree);}
+function makeSoldier(color=0x354d3d){
+ const g=new THREE.Group();
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.45,.8,4,8),material(color));torso.position.y=1.3;torso.castShadow=true;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),material(0xc99b75));head.position.y=2.1;g.add(head);
+ const helmet=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),material(0x253b32));helmet.scale.y=.55;helmet.position.y=2.3;g.add(helmet);
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.55,.65,.25),material(0x4a4631));pack.position.set(0,1.3,.46);g.add(pack);
+ const gun=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.9),material(0x171c20));gun.position.set(.42,1.48,-.38);g.add(gun);
+ return g;
+}
+const me=makeSoldier(0x315b48);scene.add(me);
+const others=new Map(),bots=new Map(),keys={};let joined=false,locked=false,yaw=0,pitch=0,vy=0,kills=0,lastSend=0,currentWeapon='rifle',ammo=30,hp=100,medkits=2;
+const pos={x:0,y:0,z:0,rot:0};
+const status=document.querySelector('#status');
+socket.on('connect',()=>status.textContent='सर्वर से कनेक्ट हो गया · Match Join करें');
+socket.on('connect_error',()=>status.textContent='सर्वर उपलब्ध नहीं · server.js चालू करें');
+socket.on('state',data=>{
+ document.querySelector('#players').textContent=data.players.filter(p=>p.alive).length;
+ if(data.zone){document.querySelector('#zoneText').textContent=Math.round(data.zone)+'m';safeZone.scale.setScalar(data.zone/48);}
+
+ for(const p of data.players){if(p.id===socket.id)continue;
+  let obj=others.get(p.id);if(!obj){obj=makeSoldier(p.color||0x8b5b42);scene.add(obj);others.set(p.id,obj);}
+  obj.position.set(p.x,p.y,p.z);obj.rotation.y=p.rot;obj.visible=p.alive;
+ }
+ for(const [id,obj] of others){if(!data.players.some(p=>p.id===id)){scene.remove(obj);others.delete(id);}}
+ for(const b of (data.bots||[])){let obj=bots.get(b.id);if(!obj){obj=makeSoldier(0x704338);scene.add(obj);bots.set(b.id,obj);}obj.visible=b.alive;obj.position.set(b.x,b.y,b.z);obj.rotation.y=b.rot;}
+});
+
+socket.on('player-left',id=>{const o=others.get(id);if(o){scene.remove(o);others.delete(id);}});
+socket.on('message',m=>status.textContent=m);
+document.querySelector('#join').onclick=()=>{
+ const name=document.querySelector('#playerName').value.trim()||'Commando';
+ const room=document.querySelector('#roomName').value.trim()||'public';
+ socket.emit('join',{name,room});document.querySelector('#name').textContent=name;
+ document.querySelector('#room').textContent='Room: '+room;
+ document.querySelector('#cover').style.display='none';joined=true;canvas.requestPointerLock();
+};
+socket.on('joined',d=>{status.textContent='Online · '+d.room+' · दुश्मनों को हराएँ और Safe Zone में रहें';});
+socket.on('inventory',d=>{ammo=d.ammo;hp=d.hp;medkits=d.medkits;currentWeapon=d.weapon;updateHud();});
+socket.on('shot-result',d=>{ammo=d.ammo;kills=d.kills;updateHud();if(d.hit){status.textContent=d.down?'Enemy Knocked Out!':'HIT!';}});
+socket.on('respawn',d=>{hp=d.hp||100;me.position.set(0,0,0);document.querySelector('#gameOver').style.display='none';updateHud();status.textContent='आप फिर से मैच में आ गए!';});
+function updateHud(){document.querySelector('#hp').textContent=hp;document.querySelector('#healthFill').style.width=hp+'%';document.querySelector('#ammo').textContent=ammo;document.querySelector('#weaponName').textContent=currentWeapon.toUpperCase();document.querySelector('#kills').textContent=kills;document.querySelector('#medkits').textContent=medkits;document.querySelectorAll('[data-weapon]').forEach(b=>b.classList.toggle('active',b.dataset.weapon===currentWeapon));if(hp<=0)document.querySelector('#gameOver').style.display='grid';}
+function shoot(){if(!joined)return;socket.emit('shoot',{yaw,pitch});}
+function selectWeapon(w){currentWeapon=w;socket.emit('select-weapon',w);document.querySelectorAll('[data-weapon]').forEach(b=>b.classList.toggle('active',b.dataset.weapon===w));}
+document.querySelectorAll('[data-weapon]').forEach(b=>b.onclick=()=>selectWeapon(b.dataset.weapon));
+document.querySelector('#medkitBtn').onclick=()=>socket.emit('use-medkit');document.querySelector('#healBtn').addEventListener('pointerdown',e=>{e.preventDefault();socket.emit('use-medkit');});
+
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')socket.emit('reload');if(e.code==='KeyH')socket.emit('use-medkit');if(e.code==='Digit1')selectWeapon('rifle');if(e.code==='Digit2')selectWeapon('smg');if(e.code==='Digit3')selectWeapon('sniper');});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022*sensitivity;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018*sensitivity,-.6,.5);});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===canvas);
+// Touch controls + customizable layout (saved on this device)
+let touchMove={x:0,y:0},lookTouch=null,lastLookX=0,lastLookY=0;
+let sensitivity=1.4,editing=false;
+const mobile=document.querySelector('#mobileControls'),stick=document.querySelector('#stickArea'),knob=document.querySelector('#stickKnob');
+const layoutIds=['stickArea','fireBtn','jumpBtn','reloadBtn','sprintBtn'];
+function loadControls(){
+ try{const s=JSON.parse(localStorage.getItem('commandoControls')||'{}');if(s.positions)for(const [id,v] of Object.entries(s.positions)){const el=document.getElementById(id);if(el){el.style.left=v.left;el.style.top=v.top;el.style.right=v.right;el.style.bottom=v.bottom;}}
+ if(s.size)document.querySelectorAll('.mbtn').forEach(b=>{b.style.width=s.size+'px';b.style.height=s.size+'px';});
+ if(s.sens){sensitivity=s.sens;document.querySelector('#sens').value=sens;}
+ }catch(e){}
+}
+function saveControls(){
+ const positions={};for(const id of layoutIds){const el=document.getElementById(id);positions[id]={left:el.style.left,top:el.style.top,right:el.style.right,bottom:el.style.bottom};}
+ localStorage.setItem('commandoControls',JSON.stringify({positions,size:document.querySelector('#btnSize').value,sens:sensitivity}));
+ status.textContent='मोबाइल कंट्रोल सेव हो गए';
+}
+document.querySelector('#settingsBtn').onclick=()=>{const panel=document.querySelector('#settingsPanel');panel.style.display=panel.style.display==='block'?'none':'block';};
+document.querySelector('#sens').oninput=e=>sensitivity=Number(e.target.value);
+document.querySelector('#btnSize').oninput=e=>document.querySelectorAll('.mbtn').forEach(b=>{b.style.width=e.target.value+'px';b.style.height=e.target.value+'px';});
+document.querySelector('#editControls').onclick=()=>{editing=!editing;document.body.classList.toggle('editing',editing);document.querySelector('#editHint').textContent=editing?'अब बटन/जॉयस्टिक को उंगली से खींचकर जगह बदलें।':'एडिट मोड बंद है।';};
+document.querySelector('#saveControls').onclick=()=>{saveControls();editing=false;document.body.classList.remove('editing');};
+for(const id of layoutIds){const el=document.getElementById(id);let drag=null;
+ el.addEventListener('pointerdown',e=>{if(!editing)return;drag={x:e.clientX,y:e.clientY,rect:el.getBoundingClientRect()};el.setPointerCapture(e.pointerId);e.preventDefault();});
+ el.addEventListener('pointermove',e=>{if(!drag)return;const x=drag.rect.left+e.clientX-drag.x,y=drag.rect.top+e.clientY-drag.y;el.style.left=Math.max(0,x)+'px';el.style.top=Math.max(0,y)+'px';el.style.right='auto';el.style.bottom='auto';});
+ el.addEventListener('pointerup',()=>drag=null);
+}
+let stickPointer=null;
+stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);updateStick(e);});
+stick.addEventListener('pointermove',e=>{if(stickPointer===e.pointerId)updateStick(e);});
+function updateStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width*.38),dy=(e.clientY-cy)/(r.height*.38);const m=Math.max(1,Math.hypot(dx,dy));touchMove={x:dx/m,y:dy/m};knob.style.transform=`translate(${touchMove.x*42}px,${touchMove.y*42}px)`;}
+function resetStick(){stickPointer=null;touchMove={x:0,y:0};knob.style.transform='translate(0,0)';}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+const look=document.querySelector('#lookArea');
+look.addEventListener('pointerdown',e=>{if(editing)return;lookTouch=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;look.setPointerCapture(e.pointerId);});
+look.addEventListener('pointermove',e=>{if(lookTouch!==e.pointerId)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.004*sensitivity;pitch=THREE.MathUtils.clamp(pitch-dy*.003*sensitivity,-.6,.5);});
+look.addEventListener('pointerup',()=>lookTouch=null);look.addEventListener('pointercancel',()=>lookTouch=null);
+document.querySelector('#fireBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(joined&&!editing)shoot();});
+document.querySelector('#jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(joined&&me.position.y<=.02)vy=7;});
+document.querySelector('#sprintBtn').addEventListener('pointerdown',()=>keys.ShiftLeft=true);
+['pointerup','pointercancel','pointerleave'].forEach(ev=>document.querySelector('#sprintBtn').addEventListener(ev,()=>keys.ShiftLeft=false));
+document.querySelector('#reloadBtn').addEventListener('pointerdown',e=>{e.preventDefault();socket.emit('reload');status.textContent='Reload हो रहा है…';});
+loadControls();
+
+canvas.addEventListener('mousedown',e=>{if(e.button===0&&joined&&!locked)canvas.requestPointerLock();else if(e.button===0&&locked)shoot();});
+function frame(){
+ requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);
+ if(joined){
+  const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),v=new THREE.Vector3();
+  if(keys.KeyW||keys.ArrowUp)v.add(f);if(keys.KeyS||keys.ArrowDown)v.sub(f);
+  if(keys.KeyD||keys.ArrowRight)v.add(r);if(keys.KeyA||keys.ArrowLeft)v.sub(r);
+  if(touchMove.x||touchMove.y){v.addScaledVector(r,touchMove.x);v.addScaledVector(f,-touchMove.y);}
+  if(v.lengthSq())v.normalize().multiplyScalar((keys.ShiftLeft?10:6)*dt);
+  me.position.add(v);me.position.x=THREE.MathUtils.clamp(me.position.x,-49,49);me.position.z=THREE.MathUtils.clamp(me.position.z,-49,49);
+  if(keys.Space&&me.position.y<=.001)vy=7;vy-=18*dt;me.position.y=Math.max(0,me.position.y+vy*dt);if(me.position.y===0)vy=0;
+  me.rotation.y=yaw;pos.x=me.position.x;pos.y=me.position.y;pos.z=me.position.z;pos.rot=yaw;
+  const offset=new THREE.Vector3(0,3.1,7.3).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+  camera.position.copy(me.position).add(offset);const target=me.position.clone().add(new THREE.Vector3(0,1.5,0));
+  target.add(new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(12));camera.lookAt(target);
+  const now=performance.now();if(now-lastSend>50){socket.emit('move',pos);lastSend=now;}
+ }
+ renderer.render(scene,camera);
+}
+const clock=new THREE.Clock();frame();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body></html>
